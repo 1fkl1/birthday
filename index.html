@@ -1173,8 +1173,15 @@ window.PHOTOS=[
 <script>
 /* ================= 距下次见面倒计时 ================= */
 (function () {
-  /* 想改日期就改这一行，格式：'YYYY-MM-DDTHH:mm:ss+08:00' */
-  var TARGET = new Date('2027-01-01T00:00:00+08:00');
+  /* 见面日：每年 1 月 1 日；过了自动滚到下一年，永远实时 */
+  function nextTarget() {
+    var now = new Date();
+    var y = now.getFullYear();
+    var end = new Date(y + '-01-02T00:00:00+08:00');
+    var yy = now >= end ? y + 1 : y;
+    return new Date(yy + '-01-01T00:00:00+08:00');
+  }
+  var TARGET = nextTarget();
   var box = document.getElementById('countdown');
   var nums = document.getElementById('cdNums');
   if (!box || !nums) return;
@@ -1182,11 +1189,18 @@ window.PHOTOS=[
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
   function tick() {
-    var d = TARGET.getTime() - Date.now();
+    var nowMs = Date.now();
+    var d = TARGET.getTime() - nowMs;
     if (d <= 0) {
-      box.classList.add('done');
-      nums.innerHTML = '<em>今天就是</em>';
-      return;
+      var ny = new Date(nowMs);
+      if (ny.getMonth() === 0 && ny.getDate() === 1) {
+        box.classList.add('done');
+        nums.innerHTML = '<em>今天就是</em>';
+        return;
+      }
+      TARGET = nextTarget();
+      d = TARGET.getTime() - nowMs;
+      box.classList.remove('done');
     }
     var day = d / 86400000;
     if (day >= 1) {
